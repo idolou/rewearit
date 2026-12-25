@@ -1,0 +1,15 @@
+apiVersion: v2
+name: rewearit
+description: ReWearIt distributed secondhand apparel marketplace platform (Gateway, Catalog, Order, AI Worker, Data Pipeline)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - marketplace
+  - microservices
+  - fastapi
+  - kafka
+  - pgvector
+  - pyspark
+maintainers:
+  - name: Ido Lourie

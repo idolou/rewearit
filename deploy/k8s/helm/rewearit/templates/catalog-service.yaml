@@ -1,0 +1,134 @@
+{{- if .Values.catalogService.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-service
+  namespace: {{ .Values.global.namespaces.services }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/name: catalog-service
+spec:
+  replicas: {{ .Values.catalogService.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: catalog-service
+  template:
+    metadata:
+      labels:
+        {{- include "rewearit.commonLabels" . | nindent 8 }}
+        app.kubernetes.io/name: catalog-service
+    spec:
+      serviceAccountName: {{ include "rewearit.fullname" . }}-sa
+      securityContext:
+        {{- include "rewearit.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: catalog-service
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.catalogService.image }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- include "rewearit.containerSecurityContext" . | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.catalogService.restPort }}
+            - name: grpc
+              containerPort: {{ .Values.catalogService.grpcPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "rewearit.fullname" . }}-config
+          env:
+            - name: PORT
+              value: {{ .Values.catalogService.restPort | quote }}
+            - name: GRPC_PORT
+              value: {{ .Values.catalogService.grpcPort | quote }}
+            - name: OTEL_SERVICE_NAME
+              value: "rewearit-catalog-service"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "rewearit.secretName" . }}
+                  key: CATALOG_DATABASE_URL
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "rewearit.secretName" . }}
+                  key: JWT_SECRET
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.catalogService.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-service
+  namespace: {{ .Values.global.namespaces.services }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/name: catalog-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: catalog-service
+  ports:
+    - name: http
+      port: {{ .Values.catalogService.restPort }}
+      targetPort: http
+    - name: grpc
+      port: {{ .Values.catalogService.grpcPort }}
+      targetPort: grpc
+{{- if .Values.catalogService.hpa.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: catalog-service
+  namespace: {{ .Values.global.namespaces.services }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: catalog-service
+  minReplicas: {{ .Values.catalogService.hpa.minReplicas }}
+  maxReplicas: {{ .Values.catalogService.hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.catalogService.hpa.targetCPUUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.catalogService.hpa.targetMemoryUtilizationPercentage }}
+{{- end }}
+{{- if .Values.catalogService.pdb.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: catalog-service
+  namespace: {{ .Values.global.namespaces.services }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.catalogService.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: catalog-service
+{{- end }}
+{{- end }}

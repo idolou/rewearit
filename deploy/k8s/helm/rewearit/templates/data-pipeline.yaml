@@ -1,0 +1,90 @@
+{{- if .Values.dataPipeline.enabled }}
+{{- if .Values.dataPipeline.streaming.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: data-pipeline-streaming
+  namespace: {{ .Values.global.namespaces.analytics }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/name: data-pipeline-streaming
+spec:
+  replicas: {{ .Values.dataPipeline.streaming.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: data-pipeline-streaming
+  template:
+    metadata:
+      labels:
+        {{- include "rewearit.commonLabels" . | nindent 8 }}
+        app.kubernetes.io/name: data-pipeline-streaming
+    spec:
+      serviceAccountName: {{ include "rewearit.fullname" . }}-analytics-sa
+      securityContext:
+        {{- include "rewearit.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: spark-streaming
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.dataPipeline.image }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- include "rewearit.containerSecurityContext" . | nindent 12 }}
+          args:
+            - "python"
+            - "-m"
+            - "app.main"
+            - {{ .Values.dataPipeline.streaming.job | quote }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "rewearit.fullname" . }}-analytics-config
+          resources:
+            {{- toYaml .Values.dataPipeline.streaming.resources | nindent 12 }}
+{{- end }}
+{{- if .Values.dataPipeline.batchDepreciation.enabled }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: data-pipeline-depreciation-batch
+  namespace: {{ .Values.global.namespaces.analytics }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/name: data-pipeline-batch
+spec:
+  schedule: {{ .Values.dataPipeline.batchDepreciation.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            {{- include "rewearit.commonLabels" . | nindent 12 }}
+            app.kubernetes.io/name: data-pipeline-batch
+        spec:
+          serviceAccountName: {{ include "rewearit.fullname" . }}-analytics-sa
+          restartPolicy: OnFailure
+          securityContext:
+            {{- include "rewearit.podSecurityContext" . | nindent 12 }}
+          containers:
+            - name: spark-batch
+              image: "{{ .Values.global.imageRegistry }}/{{ .Values.dataPipeline.image }}:{{ .Values.global.imageTag }}"
+              imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+              securityContext:
+                {{- include "rewearit.containerSecurityContext" . | nindent 16 }}
+              command:
+                - "python"
+                - "-m"
+                - "app.main"
+                - "batch-depreciation"
+                {{- if .Values.dataPipeline.batchDepreciation.publishKafka }}
+                - "--publish-kafka"
+                {{- end }}
+              envFrom:
+                - configMapRef:
+                    name: {{ include "rewearit.fullname" . }}-analytics-config
+              resources:
+                {{- toYaml .Values.dataPipeline.batchDepreciation.resources | nindent 16 }}
+{{- end }}
+{{- end }}

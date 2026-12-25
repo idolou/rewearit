@@ -1,0 +1,44 @@
+global:
+  environment: development
+  imagePullPolicy: Always
+  imageTag: "dev"
+  lakehouseBasePath: "/tmp/rewearit-lakehouse"
+  checkpointBasePath: "/tmp/rewearit-checkpoints"
+
+gateway:
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+catalogService:
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+orderService:
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+aiWorker:
+  replicaCount: 1
+  hpa:
+    enabled: false
+  keda:
+    enabled: false
+  pdb:
+    enabled: false
+
+ingress:
+  host: dev.rewearit.local
+  tls:
+    enabled: false
+
+networkPolicy:
+  enabled: false

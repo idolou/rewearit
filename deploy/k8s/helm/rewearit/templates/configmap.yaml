@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "rewearit.fullname" . }}-config
+  namespace: {{ .Values.global.namespaces.services }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+data:
+  ENVIRONMENT: {{ .Values.global.environment | quote }}
+  KAFKA_BOOTSTRAP_SERVERS: {{ .Values.global.kafkaBootstrapServers | quote }}
+  REDIS_URL: {{ .Values.global.redisUrl | quote }}
+  S3_ENDPOINT: {{ .Values.global.s3Endpoint | quote }}
+  S3_PUBLIC_URL: {{ .Values.global.s3PublicUrl | quote }}
+  S3_BUCKET_GARMENTS: {{ .Values.global.s3Bucket | quote }}
+  OTEL_EXPORTER_OTLP_ENDPOINT: {{ .Values.global.otlpEndpoint | quote }}
+  OTEL_EXPORTER_OTLP_INSECURE: "true"
+  CATALOG_SERVICE_URL: {{ printf "http://catalog-service.%s.svc.cluster.local:%d" .Values.global.namespaces.services (int .Values.catalogService.restPort) | quote }}
+  CATALOG_GRPC_TARGET: {{ printf "catalog-service.%s.svc.cluster.local:%d" .Values.global.namespaces.services (int .Values.catalogService.grpcPort) | quote }}
+  ORDER_SERVICE_URL: {{ printf "http://order-service.%s.svc.cluster.local:%d" .Values.global.namespaces.services (int .Values.orderService.port) | quote }}
+  AI_WORKER_URL: {{ printf "http://ai-worker.%s.svc.cluster.local:%d" .Values.global.namespaces.services (int .Values.aiWorker.port) | quote }}
+  VLM_PROVIDER: {{ .Values.aiWorker.vlmProvider | quote }}
+  GEMINI_MODEL: {{ .Values.aiWorker.geminiModel | quote }}
+  EMBEDDING_PROVIDER: {{ .Values.aiWorker.embeddingProvider | quote }}
+  RATE_LIMIT_REQUESTS: {{ .Values.gateway.rateLimitRequests | quote }}
+  RATE_LIMIT_AUTH_REQUESTS: {{ .Values.gateway.rateLimitAuthRequests | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "rewearit.fullname" . }}-analytics-config
+  namespace: {{ .Values.global.namespaces.analytics }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+data:
+  ENVIRONMENT: {{ .Values.global.environment | quote }}
+  KAFKA_BOOTSTRAP_SERVERS: {{ .Values.global.kafkaBootstrapServers | quote }}
+  REDIS_URL: {{ .Values.global.redisUrl | quote }}
+  LAKEHOUSE_BASE_PATH: {{ .Values.global.lakehouseBasePath | quote }}
+  CHECKPOINT_BASE_PATH: {{ .Values.global.checkpointBasePath | quote }}

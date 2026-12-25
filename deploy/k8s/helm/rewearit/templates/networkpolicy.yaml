@@ -1,0 +1,21 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-internal-mesh
+  namespace: {{ .Values.global.namespaces.services }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.global.namespaces.services }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: rewearit-system
+{{- end }}

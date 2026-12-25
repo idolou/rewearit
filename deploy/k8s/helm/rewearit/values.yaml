@@ -1,0 +1,167 @@
+global:
+  environment: production
+  imageRegistry: ghcr.io/idolou
+  imagePullPolicy: IfNotPresent
+  imageTag: "latest"
+  namespaces:
+    create: true
+    services: rewearit-services
+    analytics: rewearit-analytics
+  otlpEndpoint: "http://otel-collector.rewearit-monitoring.svc.cluster.local:4317"
+  kafkaBootstrapServers: "redpanda.rewearit-infra.svc.cluster.local:9092"
+  redisUrl: "redis://redis.rewearit-infra.svc.cluster.local:6379/0"
+  s3Endpoint: "http://minio.rewearit-infra.svc.cluster.local:9000"
+  s3PublicUrl: "https://media.rewearit.example.com"
+  s3Bucket: "rewearit-garments"
+  lakehouseBasePath: "s3a://rewearit-lakehouse"
+  checkpointBasePath: "s3a://rewearit-checkpoints"
+
+secrets:
+  create: true
+  existingSecretName: ""
+  jwtSecret: "REPLACE_WITH_KMS_OR_EXTERNAL_SECRET"
+  catalogDatabaseUrl: "postgresql+asyncpg://catalog_user:CHANGE_ME@postgres-catalog.rewearit-infra.svc.cluster.local:5432/catalog_db"
+  ordersDatabaseUrl: "postgresql+asyncpg://orders_user:CHANGE_ME@postgres-orders.rewearit-infra.svc.cluster.local:5432/orders_db"
+  s3AccessKey: "CHANGE_ME"
+  s3SecretKey: "CHANGE_ME"
+  geminiApiKey: ""
+
+gateway:
+  enabled: true
+  image: rewearit-gateway
+  replicaCount: 2
+  port: 8000
+  rateLimitRequests: 120
+  rateLimitAuthRequests: 20
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 75
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+catalogService:
+  enabled: true
+  image: rewearit-catalog-service
+  replicaCount: 2
+  restPort: 8001
+  grpcPort: 50051
+  resources:
+    requests:
+      cpu: 200m
+      memory: 384Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 75
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+orderService:
+  enabled: true
+  image: rewearit-order-service
+  replicaCount: 2
+  port: 8003
+  resources:
+    requests:
+      cpu: 150m
+      memory: 256Mi
+    limits:
+      cpu: 750m
+      memory: 768Mi
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 75
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+aiWorker:
+  enabled: true
+  image: rewearit-ai-worker
+  replicaCount: 2
+  port: 8002
+  vlmProvider: "heuristic"
+  geminiModel: "gemini-2.5-flash"
+  embeddingProvider: "auto"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1500m
+      memory: 2Gi
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 75
+  keda:
+    enabled: false
+    minReplicaCount: 2
+    maxReplicaCount: 20
+    consumerGroup: "cg-ai-worker"
+    topic: "rewearit.items.events"
+    lagThreshold: "50"
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+dataPipeline:
+  enabled: true
+  image: rewearit-data-pipeline
+  streaming:
+    enabled: true
+    replicas: 1
+    job: "streaming-trending"
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+  batchDepreciation:
+    enabled: true
+    schedule: "0 2 * * *"
+    publishKafka: true
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+
+ingress:
+  enabled: true
+  className: nginx
+  host: rewearit.example.com
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "16m"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+  tls:
+    enabled: true
+    secretName: rewearit-tls
+
+networkPolicy:
+  enabled: true

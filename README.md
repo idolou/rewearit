@@ -128,15 +128,16 @@ rewearit/
 │   ├── catalog_service.proto   # gRPC reservation and visual search schema
 │   └── events.proto            # Kafka event envelope and domain payloads
 ├── deploy/
-│   └── docker-compose/         # Full multi-container mesh with healthchecks
-│       └── docker-compose.yml
-├── docs/                       # Architecture decisions (ADRs) & specs
-│   ├── adr/
-│   └── architecture/
-└── services/                   # Independent microservices
+│   ├── docker-compose/         # Full multi-container local mesh with healthchecks
+│   └── k8s/helm/rewearit/      # Production Kubernetes Helm chart (HPA, KEDA, PDB, Ingress, NetworkPolicy)
+├── docs/                       # Architecture decisions (ADRs), specs & plans
+├── scripts/                    # Proto codegen, Kafka init, synthetic seeder, E2E verifier
+└── services/                   # Independent microservices & pipelines
+    ├── gateway/                # Edge API gateway, JWT auth proxy, Redis rate limits, telemetry
     ├── catalog-service/        # Listings, pgvector visual search, gRPC servicer
-    ├── ai-worker/              # Multimodal VLM appraisal & 512-dim visual embeddings
-    └── order-service/          # Escrow state machine, Redis idempotency, gRPC client
+    ├── ai-worker/              # Multimodal Gemini/heuristic VLM & 512-dim perceptual/CLIP embeddings
+    ├── order-service/          # Escrow state machine, Redis idempotency, gRPC client
+    └── data-pipeline/          # PySpark Structured Streaming, Brand Depreciation Batch, DuckDB lakehouse
 ```
 
 ---
@@ -145,9 +146,11 @@ rewearit/
 
 | Service | Protocol / Port | Purpose |
 | :--- | :--- | :--- |
+| **`gateway`** | REST `:8000` | Unified edge router, JWT validation, Redis rate limiting, IP blacklist enforcement, `/api/v1/trending`, Kafka telemetry |
 | **`catalog-service`** | REST `:8001`, gRPC `:50051` | Garment catalog, JWT auth (`/api/v1/auth/*`), pgvector search, Marketplace (`/`), Studio (`/upload`), Seller Dashboard (`/seller`) |
-| **`ai-worker`** | REST `:8002` | Studio background removal, VLM classification, CLIP embeddings |
+| **`ai-worker`** | REST `:8002` | Studio background removal, Gemini/heuristic VLM classification, perceptual/CLIP 512-dim embeddings |
 | **`order-service`** | REST `:8003` | Order transactions, Redis idempotency, escrow state machine |
+| **`data-pipeline`** | Spark / DuckDB | Real-time trending & fraud streaming, daily Brand Depreciation (RRP) batch, Parquet lakehouse |
 | **`Jaeger UI`** | HTTP `:16686` (OTLP `:4317`) | Distributed tracing across HTTP, gRPC, and Kafka |
 | **`Redpanda Console`** | HTTP `:8080` (Kafka `:9092`) | Kafka cluster management and topic inspection UI |
 | **`MinIO Console`** | HTTP `:9001` (S3 `:9000`) | S3-compatible object storage for garment media |
@@ -278,10 +281,42 @@ curl -X POST http://localhost:8003/api/v1/orders/<ORDER_ID_FROM_STEP_2>/complete
 
 ---
 
+## Synthetic Catalog & Analytics Seeding
+
+Populate a local cluster with realistic secondhand apparel listings and studio garment PNGs (or export JSON/JSONL fixtures for PySpark & DuckDB):
+
+```bash
+# Seed live local cluster through the API Gateway
+python3 scripts/seed_catalog.py --mode api --base-url http://localhost:8000 --count 25
+
+# Export offline catalog, sales facts, and telemetry datasets
+python3 scripts/seed_catalog.py --mode export --output-dir /tmp/rewearit-seed --count 200
+```
+
+---
+
+## Kubernetes & Helm Deployment
+
+Production and dev Helm charts live in `deploy/k8s/helm/rewearit/` (Deployments, Services, ConfigMaps, Secrets, HPAs, KEDA Kafka lag autoscaling, PodDisruptionBudgets, NetworkPolicies, Ingress, and daily Spark batch CronJob):
+
+```bash
+# Validate manifests
+helm lint deploy/k8s/helm/rewearit -f deploy/k8s/helm/rewearit/values-prod.yaml
+
+# Deploy to dev or prod cluster
+helm upgrade --install rewearit deploy/k8s/helm/rewearit \
+  -f deploy/k8s/helm/rewearit/values-dev.yaml
+```
+
+---
+
 ## Running Tests & Quality Gates
 
 ### Unit & Integration Suites
 ```bash
+# API Gateway
+cd services/gateway && uv run pytest
+
 # Catalog Service
 cd services/catalog-service && uv run pytest
 
@@ -290,6 +325,9 @@ cd services/ai-worker && uv run pytest
 
 # Order Service
 cd services/order-service && uv run pytest
+
+# Data Pipeline (PySpark + DuckDB)
+cd services/data-pipeline && uv run pytest
 ```
 
 ### Multi-Service E2E Lifecycle Contract Test
@@ -299,13 +337,9 @@ cd services/catalog-service && uv run pytest ../../tests/e2e/test_platform_lifec
 
 ### Code Quality (Ruff & Mypy)
 ```bash
-# Linting
-uv run ruff check services/ scripts/ tests/
-
-# Type Checking
-cd services/catalog-service && uv run mypy app
-cd services/ai-worker && uv run mypy app
-cd services/order-service && uv run mypy app
+for svc in gateway catalog-service ai-worker order-service data-pipeline; do
+  (cd "services/$svc" && uv run ruff check && uv run mypy app)
+done
 ```
 
 ---

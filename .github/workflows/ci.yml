@@ -28,6 +28,12 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Lint gateway
+        run: |
+          cd services/gateway
+          uv sync --all-extras
+          uv run ruff check
+
       - name: Lint catalog-service
         run: |
           cd services/catalog-service
@@ -43,6 +49,12 @@ jobs:
       - name: Lint order-service
         run: |
           cd services/order-service
+          uv sync --all-extras
+          uv run ruff check
+
+      - name: Lint data-pipeline
+        run: |
+          cd services/data-pipeline
           uv sync --all-extras
           uv run ruff check
 
@@ -68,6 +80,12 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Typecheck gateway
+        run: |
+          cd services/gateway
+          uv sync --all-extras
+          uv run mypy app
+
       - name: Typecheck catalog-service
         run: |
           cd services/catalog-service
@@ -86,14 +104,27 @@ jobs:
           uv sync --all-extras
           uv run mypy app
 
+      - name: Typecheck data-pipeline
+        run: |
+          cd services/data-pipeline
+          uv sync --all-extras
+          uv run mypy app
+
   test:
     name: Unit & Integration Tests
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [catalog-service, ai-worker, order-service]
+        service: [gateway, catalog-service, ai-worker, order-service, data-pipeline]
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up Java 17 (for PySpark)
+        if: matrix.service == 'data-pipeline'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
@@ -135,18 +166,42 @@ jobs:
           uv sync --all-extras
           uv run pytest ../../tests/e2e/test_platform_lifecycle.py -v
 
+  helm-lint:
+    name: Kubernetes & Helm Chart Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: "v3.16.4"
+
+      - name: Lint and render Helm chart across environments
+        run: |
+          helm lint deploy/k8s/helm/rewearit
+          helm lint deploy/k8s/helm/rewearit -f deploy/k8s/helm/rewearit/values-dev.yaml
+          helm lint deploy/k8s/helm/rewearit -f deploy/k8s/helm/rewearit/values-prod.yaml
+          helm template rewearit deploy/k8s/helm/rewearit > /dev/null
+          helm template rewearit deploy/k8s/helm/rewearit -f deploy/k8s/helm/rewearit/values-dev.yaml > /dev/null
+          helm template rewearit deploy/k8s/helm/rewearit -f deploy/k8s/helm/rewearit/values-prod.yaml > /dev/null
+
   docker-build:
     name: Multi-Stage Container Builds
     runs-on: ubuntu-latest
     strategy:
       matrix:
         include:
+          - service: gateway
+            context: services/gateway
           - service: catalog-service
             context: services/catalog-service
           - service: ai-worker
             context: services/ai-worker
           - service: order-service
             context: services/order-service
+          - service: data-pipeline
+            context: services/data-pipeline
     steps:
       - uses: actions/checkout@v4
 

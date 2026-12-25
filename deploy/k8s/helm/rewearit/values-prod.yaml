@@ -1,0 +1,40 @@
+global:
+  environment: production
+  imagePullPolicy: IfNotPresent
+
+secrets:
+  create: false
+  existingSecretName: "rewearit-prod-secrets"
+
+gateway:
+  replicaCount: 3
+  hpa:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 15
+
+catalogService:
+  replicaCount: 3
+  hpa:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 15
+
+orderService:
+  replicaCount: 3
+  hpa:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+
+aiWorker:
+  replicaCount: 2
+  vlmProvider: "gemini"
+  keda:
+    enabled: true
+    minReplicaCount: 2
+    maxReplicaCount: 20
+    lagThreshold: "50"
+
+networkPolicy:
+  enabled: true
