@@ -208,7 +208,10 @@ services:
       S3_ENDPOINT: http://minio:9000
       S3_PUBLIC_URL: http://localhost:9000
       HEALTH_PORT: 8002
-      VLM_PROVIDER: heuristic
+      VLM_PROVIDER: ${VLM_PROVIDER:-heuristic}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-auto}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       OTEL_EXPORTER_OTLP_INSECURE: "true"
       OTEL_SERVICE_NAME: rewearit-ai-worker
@@ -260,6 +263,45 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8003/healthz\")' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build:
+      context: ../../services/gateway
+      dockerfile: Dockerfile
+    image: rewearit-gateway:local
+    container_name: rewearit-gateway
+    networks:
+      - rewearit-mesh
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: 8000
+      CATALOG_SERVICE_URL: http://catalog-service:8001
+      ORDER_SERVICE_URL: http://order-service:8003
+      AI_WORKER_URL: http://ai-worker:8002
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:29092
+      KAFKA_TELEMETRY_TOPIC: rewearit.telemetry.events
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-change-in-prod-rewearit-secret}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      OTEL_EXPORTER_OTLP_INSECURE: "true"
+      OTEL_SERVICE_NAME: rewearit-gateway
+    depends_on:
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      jaeger:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8000/healthz\")' || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
