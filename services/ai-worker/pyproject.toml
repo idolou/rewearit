@@ -32,6 +32,14 @@ dev = [
     "types-protobuf>=5.29.0",
 ]
 
+[dependency-groups]
+ml = [
+    "onnxruntime>=1.20.0",
+    "rembg>=2.0.59",
+    "torch>=2.5.0",
+    "transformers>=4.46.0",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

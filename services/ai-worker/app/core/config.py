@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     # Model Pipelines
     VLM_PROVIDER: str = "heuristic"  # "heuristic", "gemini"
     GEMINI_API_KEY: str | None = None
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_API_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta"
+    GEMINI_TIMEOUT_SECONDS: float = 20.0
+    EMBEDDING_PROVIDER: str = "auto"  # "auto", "clip", "perceptual"
+    CLIP_MODEL_NAME: str = "openai/clip-vit-base-patch32"
     EMBEDDING_DIMENSION: int = 512
 
 

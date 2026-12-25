@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.pipeline.studio import StudioEnhancer
 from app.pipeline.vlm.base import VLMClient
-from app.pipeline.vlm.heuristic import HeuristicVLMClient
+from app.pipeline.vlm.gemini import get_vlm_client
 
 
 class AutoFillAttributes(BaseModel):
@@ -39,7 +39,7 @@ class GarmentClassifier:
 
     def __init__(self, studio: StudioEnhancer | None = None, vlm: VLMClient | None = None) -> None:
         self.studio = studio or StudioEnhancer()
-        self.vlm = vlm or HeuristicVLMClient()
+        self.vlm = vlm or get_vlm_client()
 
     async def classify_and_enhance(
         self,
