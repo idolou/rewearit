@@ -110,7 +110,7 @@ jobs:
             -f deploy/k8s/helm/rewearit/values-prod.yaml > /tmp/rendered-k8s/rewearit-prod.yaml
 
       - name: Scan Dockerfiles and rendered Kubernetes manifests
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: "config"
           scan-ref: "."
@@ -119,7 +119,7 @@ jobs:
           exit-code: "0"
 
       - name: Scan rendered production K8s manifests (SARIF)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: "config"
           scan-ref: "/tmp/rendered-k8s"
@@ -167,7 +167,7 @@ jobs:
           tags: rewearit-${{ matrix.service }}:scan
 
       - name: Scan container image with Trivy (HIGH/CRITICAL with available fixes)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "rewearit-${{ matrix.service }}:scan"
           format: "table"
@@ -176,7 +176,7 @@ jobs:
           exit-code: "0"
 
       - name: Export container SARIF report
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "rewearit-${{ matrix.service }}:scan"
           format: "sarif"
