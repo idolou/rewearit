@@ -14,9 +14,9 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
 
     # REST & gRPC Server bindings
-    REST_HOST: str = "0.0.0.0"
+    REST_HOST: str = "0.0.0.0"  # nosec B104 - container network bind address
     REST_PORT: int = 8001
-    GRPC_HOST: str = "0.0.0.0"
+    GRPC_HOST: str = "0.0.0.0"  # nosec B104 - container network bind address
     GRPC_PORT: int = 50051
     CORS_ORIGINS: list[str] = ["http://localhost:8001", "http://127.0.0.1:8001"]
 

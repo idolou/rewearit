@@ -33,8 +33,8 @@ class Settings(BaseSettings):
     BLACKLIST_TTL_SECONDS: int = 3600
 
     # Lakehouse Storage (Local path or s3a://rewearit-lakehouse)
-    LAKEHOUSE_BASE_PATH: str = "/tmp/rewearit-lakehouse"
-    CHECKPOINT_BASE_PATH: str = "/tmp/rewearit-checkpoints"
+    LAKEHOUSE_BASE_PATH: str = "./data/lakehouse"
+    CHECKPOINT_BASE_PATH: str = "./data/checkpoints"
 
     # Fraud Thresholds (per 1-minute window)
     FRAUD_MAX_VIEWS_PER_MINUTE: int = 120

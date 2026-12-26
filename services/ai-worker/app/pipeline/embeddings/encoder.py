@@ -58,8 +58,9 @@ def _encode_text_hash(context_text: str, dim: int) -> np.ndarray:
 class CLIPBackend:
     """Optional HuggingFace CLIP encoder activated when transformers + torch are installed."""
 
-    def __init__(self, model_name: str) -> None:
+    def __init__(self, model_name: str, revision: str) -> None:
         self.model_name = model_name
+        self.revision = revision
         self._model: Any = None
         self._processor: Any = None
         self._available = self._try_load()
@@ -70,10 +71,10 @@ class CLIPBackend:
             from transformers import CLIPModel, CLIPProcessor
 
             self._torch = torch
-            self._processor = CLIPProcessor.from_pretrained(self.model_name)
-            self._model = CLIPModel.from_pretrained(self.model_name)
+            self._processor = CLIPProcessor.from_pretrained(self.model_name, revision=self.revision)
+            self._model = CLIPModel.from_pretrained(self.model_name, revision=self.revision)
             self._model.eval()
-            logger.info(f"Loaded CLIP visual embedding model: {self.model_name}")
+            logger.info(f"Loaded CLIP visual embedding model: {self.model_name}@{self.revision[:8]}")
             return True
         except Exception as exc:
             logger.info(f"CLIP backend unavailable ({exc}); using perceptual visual encoder.")
@@ -123,7 +124,7 @@ class VisualEmbeddingEncoder:
         self._clip_backend: CLIPBackend | None = None
 
         if self.provider == "clip":
-            backend = CLIPBackend(settings.CLIP_MODEL_NAME)
+            backend = CLIPBackend(settings.CLIP_MODEL_NAME, settings.CLIP_MODEL_REVISION)
             if backend.available:
                 self._clip_backend = backend
 

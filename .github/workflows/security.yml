@@ -1,0 +1,193 @@
+name: Security & Vulnerability Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly Monday 06:00 UTC scheduled CVE & container re-scan
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bandit-sast:
+    name: Python SAST (Bandit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          version: "latest"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Bandit SAST across all services and scripts
+        run: |
+          set -e
+          for svc in gateway catalog-service ai-worker order-service data-pipeline; do
+            echo "=== Bandit SAST: $svc ==="
+            uvx bandit -r "services/$svc/app" -ll -q
+          done
+          echo "=== Bandit SAST: scripts ==="
+          uvx bandit -r scripts -ll -q
+
+  dependency-audit:
+    name: Dependency CVE Audit (pip-audit)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [gateway, catalog-service, ai-worker, order-service, data-pipeline]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          version: "latest"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit locked production dependencies for CVEs
+        run: |
+          cd services/${{ matrix.service }}
+          uv export --no-dev --no-editable --no-emit-project --no-hashes --format requirements-txt -q -o /tmp/requirements.txt
+          EXTRA_ARGS=""
+          if [ "${{ matrix.service }}" = "ai-worker" ]; then
+            # Temporary documented waiver: CVE-2026-137940 (Pillow 13.0.0 ImageMath mode-I TIFF divide-by-minus-one).
+            # No upstream Pillow fix published yet; ai-worker does not call PIL.ImageMath.
+            EXTRA_ARGS="--ignore-vuln CVE-2026-137940"
+          fi
+          uvx pip-audit -r /tmp/requirements.txt --no-deps --disable-pip $EXTRA_ARGS
+
+  secret-scan:
+    name: Secret Detection (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  trivy-iac:
+    name: IaC & Kubernetes Security Scan (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: "v3.16.4"
+
+      - name: Render production Helm manifests for IaC scanning
+        run: |
+          mkdir -p /tmp/rendered-k8s
+          helm template rewearit deploy/k8s/helm/rewearit \
+            -f deploy/k8s/helm/rewearit/values-prod.yaml > /tmp/rendered-k8s/rewearit-prod.yaml
+
+      - name: Scan Dockerfiles and rendered Kubernetes manifests
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: "config"
+          scan-ref: "."
+          severity: "HIGH,CRITICAL"
+          format: "table"
+          exit-code: "0"
+
+      - name: Scan rendered production K8s manifests (SARIF)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: "config"
+          scan-ref: "/tmp/rendered-k8s"
+          severity: "HIGH,CRITICAL"
+          format: "sarif"
+          output: "trivy-iac.sarif"
+          exit-code: "0"
+
+      - name: Upload IaC SARIF to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true
+        with:
+          sarif_file: "trivy-iac.sarif"
+          category: "trivy-iac"
+
+  trivy-containers:
+    name: Container Image Vulnerability Scan (Trivy)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: gateway
+            context: services/gateway
+          - service: catalog-service
+            context: services/catalog-service
+          - service: ai-worker
+            context: services/ai-worker
+          - service: order-service
+            context: services/order-service
+          - service: data-pipeline
+            context: services/data-pipeline
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build rewearit-${{ matrix.service }} image locally
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          load: true
+          push: false
+          tags: rewearit-${{ matrix.service }}:scan
+
+      - name: Scan container image with Trivy (HIGH/CRITICAL with available fixes)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "rewearit-${{ matrix.service }}:scan"
+          format: "table"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Export container SARIF report
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "rewearit-${{ matrix.service }}:scan"
+          format: "sarif"
+          output: "trivy-${{ matrix.service }}.sarif"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload container SARIF to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true
+        with:
+          sarif_file: "trivy-${{ matrix.service }}.sarif"
+          category: "trivy-image-${{ matrix.service }}"

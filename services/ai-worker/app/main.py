@@ -17,7 +17,7 @@ from app.worker import AIAppraisalWorker
 async def run_server() -> None:
     config = uvicorn.Config(
         probe_app,
-        host="0.0.0.0",
+        host="0.0.0.0",  # nosec B104 - container network bind address
         port=settings.HEALTH_PORT,
         log_level="warning",
         access_log=False,

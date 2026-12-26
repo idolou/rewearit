@@ -3,6 +3,7 @@
 Event-driven resale apparel commerce platform with multimodal AI appraisal, pgvector visual search, and atomic 1-of-1 garment reservations.
 
 [![CI](https://github.com/idolou/rewearit/actions/workflows/ci.yml/badge.svg)](https://github.com/idolou/rewearit/actions/workflows/ci.yml)
+[![Security](https://github.com/idolou/rewearit/actions/workflows/security.yml/badge.svg)](https://github.com/idolou/rewearit/actions/workflows/security.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
 [![Docker Compose](https://img.shields.io/badge/docker--compose-v2-green.svg)](deploy/docker-compose/docker-compose.yml)
 [![Kafka/Redpanda](https://img.shields.io/badge/streaming-Redpanda-red.svg)](https://redpanda.com/)

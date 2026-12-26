@@ -1,0 +1,37 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "ci"
+
+  - package-ecosystem: "docker"
+    directories:
+      - "/services/gateway"
+      - "/services/catalog-service"
+      - "/services/ai-worker"
+      - "/services/order-service"
+      - "/services/data-pipeline"
+      - "/deploy/docker-compose"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  - package-ecosystem: "uv"
+    directories:
+      - "/services/gateway"
+      - "/services/catalog-service"
+      - "/services/ai-worker"
+      - "/services/order-service"
+      - "/services/data-pipeline"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "python"

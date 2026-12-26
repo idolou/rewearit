@@ -137,11 +137,17 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run service test suite
+      - name: Run service test suite with coverage gate
         run: |
           cd services/${{ matrix.service }}
           uv sync --all-extras
-          uv run pytest -v
+          uv run pytest -v --cov=app --cov-report=term-missing:skip-covered --cov-report=xml:coverage.xml
+
+      - name: Upload coverage report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.service }}
+          path: services/${{ matrix.service }}/coverage.xml
 
   e2e-contracts:
     name: Multi-Service E2E Lifecycle Contract

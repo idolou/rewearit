@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     GEMINI_TIMEOUT_SECONDS: float = 20.0
     EMBEDDING_PROVIDER: str = "auto"  # "auto", "clip", "perceptual"
     CLIP_MODEL_NAME: str = "openai/clip-vit-base-patch32"
+    CLIP_MODEL_REVISION: str = "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268"
     EMBEDDING_DIMENSION: int = 512
 
 

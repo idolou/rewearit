@@ -90,9 +90,11 @@ def http_request(
     elif isinstance(data, bytes):
         body = data
 
+    if not url.startswith(("http://", "https://")):
+        return 0, f"Unsupported URL scheme: {url}"
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=10.0) as resp:
+        with urllib.request.urlopen(req, timeout=10.0) as resp:  # nosec B310 - scheme validated above
             status = resp.status
             content = resp.read().decode("utf-8")
             try:
@@ -191,7 +193,11 @@ def run_e2e_verification() -> int:
 
     # Verify MinIO serves the clean studio image publicly (HTTP 200)
     try:
-        with urllib.request.urlopen(str(clean_img_url), timeout=10.0) as img_resp:
+        clean_url_str = str(clean_img_url)
+        if not clean_url_str.startswith(("http://", "https://")):
+            log_fail(f"Unexpected studio image URL scheme: {clean_url_str}")
+            return 1
+        with urllib.request.urlopen(clean_url_str, timeout=10.0) as img_resp:  # nosec B310 - scheme validated above
             clean_img_bytes = img_resp.read()
             if img_resp.status != 200 or not clean_img_bytes:
                 log_fail(f"Studio image download returned HTTP {img_resp.status}")

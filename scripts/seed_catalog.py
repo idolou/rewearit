@@ -235,15 +235,23 @@ def generate_synthetic_telemetry(item_ids: list[str], count: int = 200, seed: in
     return events
 
 
+def _require_http_url(url: str) -> str:
+    if not url.startswith(("http://", "https://")):
+        raise ValueError(f"Unsupported URL scheme (only http/https allowed): {url}")
+    return url
+
+
 def _http_json(url: str, payload: dict[str, object], headers: dict[str, str] | None = None) -> dict[str, object]:
+    safe_url = _require_http_url(url)
     data = json.dumps(payload).encode("utf-8")
     req_headers = {"Content-Type": "application/json", **(headers or {})}
-    req = urllib.request.Request(url, data=data, headers=req_headers, method="POST")
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    req = urllib.request.Request(safe_url, data=data, headers=req_headers, method="POST")
+    with urllib.request.urlopen(req, timeout=20) as resp:  # nosec B310 - scheme validated above
         return json.loads(resp.read().decode("utf-8"))
 
 
 def _http_multipart_classify(url: str, image_bytes: bytes, title: str, token: str) -> dict[str, object]:
+    safe_url = _require_http_url(url)
     boundary = f"----ReWearItSeed{uuid.uuid4().hex}"
     body = io.BytesIO()
     body.write(f"--{boundary}\r\n".encode("ascii"))
@@ -256,7 +264,7 @@ def _http_multipart_classify(url: str, image_bytes: bytes, title: str, token: st
     body.write(f"\r\n--{boundary}--\r\n".encode("ascii"))
 
     req = urllib.request.Request(
-        url,
+        safe_url,
         data=body.getvalue(),
         headers={
             "Authorization": f"Bearer {token}",
@@ -264,7 +272,7 @@ def _http_multipart_classify(url: str, image_bytes: bytes, title: str, token: st
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    with urllib.request.urlopen(req, timeout=30) as resp:  # nosec B310 - scheme validated above
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -342,7 +350,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Synthetic catalog and analytics seeder for ReWearIt")
     parser.add_argument("--mode", choices=["api", "export"], default="api")
     parser.add_argument("--base-url", default="http://localhost:8000", help="Gateway or catalog base URL")
-    parser.add_argument("--output-dir", default="/tmp/rewearit-seed", help="Output directory for --mode export")
+    parser.add_argument("--output-dir", default="./data/seed", help="Output directory for --mode export")
     parser.add_argument("--count", type=int, default=20, help="Number of synthetic garments to generate")
     parser.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed")
     args = parser.parse_args()
