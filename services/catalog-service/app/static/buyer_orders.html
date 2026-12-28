@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReWearIt — My Orders</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --surface: #0f172a;
+      --border: #334155;
+      --primary: #38bdf8;
+      --accent: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: rgba(15, 23, 42, 0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(8px);
+    }
+    .nav-container {
+      max-width: 1150px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .logo {
+      font-size: 1.35rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+    .nav-link { color: var(--muted); text-decoration: none; font-size: 0.95rem; font-weight: 500; }
+    .nav-link:hover, .nav-link.active { color: var(--primary); }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #fff;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-success {
+      background: #10b981;
+      color: #052e16;
+      border: none;
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-success:hover { background: #34d399; }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+    .container { max-width: 1150px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .page-title { font-size: 1.75rem; font-weight: 800; margin-bottom: 0.35rem; }
+    .page-subtitle { color: var(--muted); margin-bottom: 1.75rem; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem;
+    }
+    .stat-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.75rem; font-weight: 800; margin-top: 0.25rem; }
+    .filter-bar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+    .filter-pill {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      border-color: var(--primary);
+    }
+    .order-list { display: flex; flex-direction: column; gap: 1rem; }
+    .order-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .order-item-info { display: flex; gap: 1rem; align-items: center; }
+    .order-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #fff;
+      border: 1px solid var(--border);
+    }
+    .order-meta { color: var(--muted); font-size: 0.85rem; margin-top: 0.2rem; }
+    .order-price { font-size: 1.25rem; font-weight: 800; color: var(--primary); text-align: right; }
+    .badge {
+      display: inline-block;
+      padding: 0.22rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-escrow { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .badge-shipped { background: rgba(129, 140, 248, 0.25); color: #c7d2fe; }
+    .badge-done { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .badge-cancelled { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+    .step {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 0.35rem;
+      border-radius: 6px;
+    }
+    .step.done {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+    .step.current {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+    .order-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--border);
+      padding-top: 0.85rem;
+    }
+    .tracking-chip {
+      background: rgba(129, 140, 248, 0.15);
+      color: #c7d2fe;
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .empty-state {
+      text-align: center;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 3rem 1.5rem;
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: #0f172a;
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 0.85rem 1.2rem;
+      border-radius: 10px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
+      display: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="/" class="logo">ReWearIt</a>
+      <div class="nav-links">
+        <a href="/" class="nav-link">Marketplace</a>
+        <a href="/orders" class="nav-link active">My Orders</a>
+        <a href="/seller" class="nav-link">Seller Dashboard</a>
+        <a href="/upload" class="btn-primary">+ Sell an Item</a>
+        <span id="rw-auth-slot"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">My Orders & Escrow Protection</h1>
+    <p class="page-subtitle">Track shipments, confirm deliveries to release escrow payouts, or cancel unshipped orders.</p>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Purchases</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Protected in Escrow</div>
+        <div class="stat-value" id="statEscrow">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">In Transit (Shipped)</div>
+        <div class="stat-value" id="statShipped">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed</div>
+        <div class="stat-value" id="statCompleted">0</div>
+      </div>
+    </div>
+
+    <div class="filter-bar" id="filterBar">
+      <button class="filter-pill active" data-status="ALL">All Orders</button>
+      <button class="filter-pill" data-status="ESCROW_HELD">Escrow Held</button>
+      <button class="filter-pill" data-status="SHIPPED">Shipped</button>
+      <button class="filter-pill" data-status="COMPLETED">Completed</button>
+      <button class="filter-pill" data-status="CANCELLED">Cancelled</button>
+    </div>
+
+    <div class="order-list" id="ordersContainer">
+      <div class="empty-state">Sign in to view your ReWearIt purchases and escrow status.</div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/static/auth.js"></script>
+  <script>
+    let allOrders = [];
+    let itemCache = {};
+    let activeFilter = "ALL";
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3500);
+    }
+
+    function badgeClass(status) {
+      if (status === "COMPLETED") return "badge badge-done";
+      if (status === "SHIPPED") return "badge badge-shipped";
+      if (status === "CANCELLED" || status === "REFUNDED") return "badge badge-cancelled";
+      return "badge badge-escrow";
+    }
+
+    function renderStepper(status) {
+      if (status === "CANCELLED" || status === "REFUNDED") {
+        return `<div class="stepper"><div class="step">1. Escrow Locked</div><div class="step">2. Shipped</div><div class="step current">${escapeHtml(status)}</div></div>`;
+      }
+      const s1 = "step done";
+      const s2 = status === "SHIPPED" ? "step current" : (status === "COMPLETED" ? "step done" : "step");
+      const s3 = status === "COMPLETED" ? "step done" : "step";
+      return `
+        <div class="stepper">
+          <div class="${s1}">1. Escrow Protected</div>
+          <div class="${s2}">2. Shipped</div>
+          <div class="${s3}">3. Delivered &amp; Completed</div>
+        </div>`;
+    }
+
+    async function fetchItemDetails(itemId) {
+      if (itemCache[itemId]) return itemCache[itemId];
+      try {
+        const res = await fetch(`/api/v1/items/${encodeURIComponent(itemId)}`);
+        if (res.ok) {
+          itemCache[itemId] = await res.json();
+          return itemCache[itemId];
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function renderStats() {
+      document.getElementById("statTotal").textContent = String(allOrders.length);
+      document.getElementById("statEscrow").textContent = String(allOrders.filter(o => o.status === "ESCROW_HELD").length);
+      document.getElementById("statShipped").textContent = String(allOrders.filter(o => o.status === "SHIPPED").length);
+      document.getElementById("statCompleted").textContent = String(allOrders.filter(o => o.status === "COMPLETED").length);
+    }
+
+    function renderOrders() {
+      const container = document.getElementById("ordersContainer");
+      const filtered = activeFilter === "ALL"
+        ? allOrders
+        : allOrders.filter(o => o.status === activeFilter);
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <p style="margin-bottom:1rem;">No orders found in this view.</p>
+            <a href="/" class="btn-primary">Explore Secondhand Marketplace</a>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(order => {
+        const item = itemCache[order.item_id];
+        const title = item ? item.title : `Garment #${order.item_id.slice(0, 8)}`;
+        const meta = item ? `${item.brand} · ${item.category} · Size ${item.size}` : `Item ID: ${order.item_id}`;
+        const thumb = (item && item.image_urls && item.image_urls[0]) ? item.image_urls[0] : "";
+        const safeThumb = thumb.startsWith("http://") || thumb.startsWith("https://")
+          ? `<img src="${escapeHtml(thumb)}" alt="${escapeHtml(title)}" class="order-thumb">`
+          : `<div class="order-thumb" style="display:flex;align-items:center;justify-content:center;color:#475569;font-size:0.75rem;">1-of-1</div>`;
+
+        const canConfirm = order.status === "ESCROW_HELD" || order.status === "SHIPPED";
+        const canCancel = order.status === "ESCROW_HELD";
+        const trackingHtml = order.shipping_tracking_number
+          ? `<span class="tracking-chip">Tracking: ${escapeHtml(order.shipping_tracking_number)}</span>`
+          : `<span style="color:var(--muted);font-size:0.85rem;">Awaiting seller shipment</span>`;
+
+        return `
+          <article class="order-card">
+            <div class="order-top">
+              <div class="order-item-info">
+                ${safeThumb}
+                <div>
+                  <div style="font-weight:700;font-size:1.05rem;">${escapeHtml(title)}</div>
+                  <div class="order-meta">${escapeHtml(meta)}</div>
+                  <div class="order-meta">Order #${escapeHtml(order.id.slice(0, 8))} · ${escapeHtml(new Date(order.created_at).toLocaleString())}</div>
+                </div>
+              </div>
+              <div>
+                <div class="order-price">$${escapeHtml(order.total_amount_units)} ${escapeHtml(order.currency || "USD")}</div>
+                <div style="text-align:right;margin-top:0.25rem;"><span class="${badgeClass(order.status)}">${escapeHtml(order.status)}</span></div>
+              </div>
+            </div>
+            ${renderStepper(order.status)}
+            <div class="order-footer">
+              <div>${trackingHtml}</div>
+              <div class="actions">
+                ${canConfirm ? `<button class="btn-success" onclick="confirmDelivery('${escapeHtml(order.id)}')">Confirm Delivery &amp; Release Escrow</button>` : ""}
+                ${canCancel ? `<button class="btn-danger" onclick="cancelOrder('${escapeHtml(order.id)}')">Cancel Order</button>` : ""}
+              </div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    async function loadOrders() {
+      const user = ReWearAuth.getUser();
+      const container = document.getElementById("ordersContainer");
+      if (!user) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <p style="margin-bottom:1rem;">Sign in to track your ReWearIt purchases and escrow protection.</p>
+            <button class="btn-primary" onclick="ReWearAuth.openModal('login')">Sign In</button>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="empty-state">Loading your orders...</div>`;
+      const res = await fetch("/api/v1/orders?role=buyer", { headers: ReWearAuth.authHeaders() });
+      if (!res.ok) {
+        container.innerHTML = `<div class="empty-state">Could not load orders (HTTP ${res.status}).</div>`;
+        return;
+      }
+      allOrders = await res.json();
+      await Promise.all(allOrders.map(o => fetchItemDetails(o.item_id)));
+      renderStats();
+      renderOrders();
+    }
+
+    async function confirmDelivery(orderId) {
+      const res = await fetch(`/api/v1/orders/${encodeURIComponent(orderId)}/complete`, {
+        method: "POST",
+        headers: ReWearAuth.authHeaders(),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.detail || "Could not complete order");
+        return;
+      }
+      showToast("Delivery confirmed! Escrow funds released to seller.");
+      await loadOrders();
+    }
+
+    async function cancelOrder(orderId) {
+      const res = await fetch(`/api/v1/orders/${encodeURIComponent(orderId)}/cancel`, {
+        method: "POST",
+        headers: { ...ReWearAuth.authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: "Cancelled by buyer before shipment" }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.detail || "Could not cancel order");
+        return;
+      }
+      showToast("Order cancelled and garment returned to marketplace.");
+      await loadOrders();
+    }
+
+    document.getElementById("filterBar").addEventListener("click", (ev) => {
+      const btn = ev.target.closest(".filter-pill");
+      if (!btn) return;
+      document.querySelectorAll(".filter-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.status;
+      renderOrders();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      ReWearAuth.init(() => loadOrders());
+    });
+  </script>
+</body>
+</html>

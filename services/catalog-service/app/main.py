@@ -18,6 +18,7 @@ from app.core.telemetry import init_tracer, instrument_app
 from app.events.consumer import consumer
 from app.events.producer import producer
 from app.grpc.server import grpc_server
+from app.services.reservation_reaper import reservation_reaper
 
 # Initialize tracer
 tracer = init_tracer(settings.SERVICE_NAME)
@@ -53,11 +54,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as e:
         logger.error(f"Failed to start gRPC server: {e}", exc_info=True)
 
+    # 5. Start Reservation TTL Reaper
+    await reservation_reaper.start()
+
     logger.info(f"{settings.SERVICE_NAME} startup complete. REST={settings.REST_PORT}, gRPC={settings.GRPC_PORT}.")
     yield
 
     # Shutdown
     logger.info("Shutting down catalog service...")
+    await reservation_reaper.stop()
     await grpc_server.stop()
     await consumer.stop()
     await producer.stop()
@@ -139,6 +144,12 @@ async def upload_page() -> FileResponse:
 async def seller_dashboard_page() -> FileResponse:
     """Seller dashboard for managing listings, incoming orders, shipping, and payouts."""
     return FileResponse(STATIC_DIR / "seller_dashboard.html", media_type="text/html")
+
+
+@app.get("/orders", include_in_schema=False)
+async def buyer_orders_page() -> FileResponse:
+    """Buyer orders and escrow tracking page."""
+    return FileResponse(STATIC_DIR / "buyer_orders.html", media_type="text/html")
 
 
 @app.get("/static/auth.js", include_in_schema=False)
