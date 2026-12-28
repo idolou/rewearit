@@ -17,6 +17,7 @@ data:
   CATALOG_SERVICE_URL: {{ printf "http://catalog-service.%s.svc.cluster.local:%d" .Values.global.namespaces.services (int .Values.catalogService.restPort) | quote }}
   CATALOG_GRPC_TARGET: {{ printf "catalog-service.%s.svc.cluster.local:%d" .Values.global.namespaces.services (int .Values.catalogService.grpcPort) | quote }}
   ORDER_SERVICE_URL: {{ printf "http://order-service.%s.svc.cluster.local:%d" .Values.global.namespaces.services (int .Values.orderService.port) | quote }}
+  PRICING_SERVICE_URL: {{ printf "http://pricing-service.%s.svc.cluster.local:%d" .Values.global.namespaces.services (int .Values.pricingService.port) | quote }}
   AI_WORKER_URL: {{ printf "http://ai-worker.%s.svc.cluster.local:%d" .Values.global.namespaces.services (int .Values.aiWorker.port) | quote }}
   VLM_PROVIDER: {{ .Values.aiWorker.vlmProvider | quote }}
   GEMINI_MODEL: {{ .Values.aiWorker.geminiModel | quote }}

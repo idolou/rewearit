@@ -52,6 +52,12 @@ jobs:
           uv sync --all-extras
           uv run ruff check
 
+      - name: Lint pricing-service
+        run: |
+          cd services/pricing-service
+          uv sync --all-extras
+          uv run ruff check
+
       - name: Lint data-pipeline
         run: |
           cd services/data-pipeline
@@ -104,6 +110,12 @@ jobs:
           uv sync --all-extras
           uv run mypy app
 
+      - name: Typecheck pricing-service
+        run: |
+          cd services/pricing-service
+          uv sync --all-extras
+          uv run mypy app
+
       - name: Typecheck data-pipeline
         run: |
           cd services/data-pipeline
@@ -115,7 +127,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [gateway, catalog-service, ai-worker, order-service, data-pipeline]
+        service: [gateway, catalog-service, ai-worker, order-service, pricing-service, data-pipeline]
     steps:
       - uses: actions/checkout@v4
 
@@ -206,6 +218,8 @@ jobs:
             context: services/ai-worker
           - service: order-service
             context: services/order-service
+          - service: pricing-service
+            context: services/pricing-service
           - service: data-pipeline
             context: services/data-pipeline
     steps:

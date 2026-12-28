@@ -142,3 +142,26 @@ async def test_rate_limit_exceeded_returns_429(monkeypatch: pytest.MonkeyPatch) 
         assert third.status_code == 429
         assert "Retry-After" in third.headers
     await app.state.http_client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_pricing_route_forwards_to_pricing_service() -> None:
+    captured_urls: list[str] = []
+
+    def mock_upstream(request: httpx.Request) -> httpx.Response:
+        captured_urls.append(str(request.url))
+        return httpx.Response(200, json={"valuation_target": 115, "source": "analytics_curve"})
+
+    app.state.http_client = httpx.AsyncClient(transport=httpx.MockTransport(mock_upstream))
+    transport = ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.post(
+            "/api/v1/pricing/valuate",
+            json={"brand": "Patagonia", "category": "Outerwear", "condition_grade": "EXCELLENT"},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["valuation_target"] == 115
+
+    await app.state.http_client.aclose()
+    assert len(captured_urls) == 1
+    assert captured_urls[0].startswith(settings.PRICING_SERVICE_URL)

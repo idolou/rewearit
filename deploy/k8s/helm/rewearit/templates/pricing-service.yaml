@@ -1,0 +1,122 @@
+{{- if .Values.pricingService.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pricing-service
+  namespace: {{ .Values.global.namespaces.services }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/name: pricing-service
+spec:
+  replicas: {{ .Values.pricingService.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pricing-service
+  template:
+    metadata:
+      labels:
+        {{- include "rewearit.commonLabels" . | nindent 8 }}
+        app.kubernetes.io/name: pricing-service
+    spec:
+      serviceAccountName: {{ include "rewearit.fullname" . }}-sa
+      securityContext:
+        {{- include "rewearit.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: pricing-service
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.pricingService.image }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- include "rewearit.containerSecurityContext" . | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.pricingService.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "rewearit.fullname" . }}-config
+          env:
+            - name: REST_PORT
+              value: {{ .Values.pricingService.port | quote }}
+            - name: OTEL_SERVICE_NAME
+              value: "rewearit-pricing-service"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "rewearit.secretName" . }}
+                  key: PRICING_DATABASE_URL
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.pricingService.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricing-service
+  namespace: {{ .Values.global.namespaces.services }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/name: pricing-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: pricing-service
+  ports:
+    - name: http
+      port: {{ .Values.pricingService.port }}
+      targetPort: http
+{{- if .Values.pricingService.hpa.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: pricing-service
+  namespace: {{ .Values.global.namespaces.services }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: pricing-service
+  minReplicas: {{ .Values.pricingService.hpa.minReplicas }}
+  maxReplicas: {{ .Values.pricingService.hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.pricingService.hpa.targetCPUUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.pricingService.hpa.targetMemoryUtilizationPercentage }}
+{{- end }}
+{{- if .Values.pricingService.pdb.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: pricing-service
+  namespace: {{ .Values.global.namespaces.services }}
+  labels:
+    {{- include "rewearit.commonLabels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.pricingService.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pricing-service
+{{- end }}
+{{- end }}

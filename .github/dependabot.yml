@@ -14,6 +14,7 @@ updates:
       - "/services/catalog-service"
       - "/services/ai-worker"
       - "/services/order-service"
+      - "/services/pricing-service"
       - "/services/data-pipeline"
       - "/deploy/docker-compose"
     schedule:
@@ -28,6 +29,7 @@ updates:
       - "/services/catalog-service"
       - "/services/ai-worker"
       - "/services/order-service"
+      - "/services/pricing-service"
       - "/services/data-pipeline"
     schedule:
       interval: "weekly"

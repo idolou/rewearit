@@ -26,6 +26,13 @@ orderService:
   pdb:
     enabled: false
 
+pricingService:
+  replicaCount: 1
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
 aiWorker:
   replicaCount: 1
   hpa:

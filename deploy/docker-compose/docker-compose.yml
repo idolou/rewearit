@@ -7,6 +7,7 @@ volumes:
   minio-data:
   postgres-catalog-data:
   postgres-orders-data:
+  postgres-pricing-data:
 
 services:
   # -------------------------------------------------------------
@@ -127,6 +128,25 @@ services:
       - postgres-orders-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U orders_user -d orders_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  postgres-pricing:
+    image: postgres:16-alpine
+    container_name: rewearit-postgres-pricing
+    networks:
+      - rewearit-mesh
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_DB: pricing_db
+      POSTGRES_USER: pricing_user
+      POSTGRES_PASSWORD: pricing_password
+    volumes:
+      - postgres-pricing-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pricing_user -d pricing_db"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -267,6 +287,39 @@ services:
       timeout: 5s
       retries: 5
 
+  pricing-service:
+    build:
+      context: ../../services/pricing-service
+      dockerfile: Dockerfile
+    image: rewearit-pricing-service:local
+    container_name: rewearit-pricing-service
+    networks:
+      - rewearit-mesh
+    ports:
+      - "8004:8004"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://pricing_user:pricing_password@postgres-pricing:5432/pricing_db
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:29092
+      REDIS_URL: redis://redis:6379/0
+      REST_PORT: 8004
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      OTEL_EXPORTER_OTLP_INSECURE: "true"
+      OTEL_SERVICE_NAME: rewearit-pricing-service
+    depends_on:
+      postgres-pricing:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      jaeger:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8004/healthz\")' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   gateway:
     build:
       context: ../../services/gateway
@@ -282,6 +335,7 @@ services:
       CATALOG_SERVICE_URL: http://catalog-service:8001
       ORDER_SERVICE_URL: http://order-service:8003
       AI_WORKER_URL: http://ai-worker:8002
+      PRICING_SERVICE_URL: http://pricing-service:8004
       REDIS_URL: redis://redis:6379/0
       KAFKA_BOOTSTRAP_SERVERS: redpanda:29092
       KAFKA_TELEMETRY_TOPIC: rewearit.telemetry.events
@@ -297,6 +351,8 @@ services:
       catalog-service:
         condition: service_healthy
       order-service:
+        condition: service_healthy
+      pricing-service:
         condition: service_healthy
       jaeger:
         condition: service_healthy

@@ -22,6 +22,7 @@ secrets:
   jwtSecret: "REPLACE_WITH_KMS_OR_EXTERNAL_SECRET"
   catalogDatabaseUrl: "postgresql+asyncpg://catalog_user:CHANGE_ME@postgres-catalog.rewearit-infra.svc.cluster.local:5432/catalog_db"
   ordersDatabaseUrl: "postgresql+asyncpg://orders_user:CHANGE_ME@postgres-orders.rewearit-infra.svc.cluster.local:5432/orders_db"
+  pricingDatabaseUrl: "postgresql+asyncpg://pricing_user:CHANGE_ME@postgres-pricing.rewearit-infra.svc.cluster.local:5432/pricing_db"
   s3AccessKey: "CHANGE_ME"
   s3SecretKey: "CHANGE_ME"
   geminiApiKey: ""
@@ -85,6 +86,28 @@ orderService:
     limits:
       cpu: 750m
       memory: 768Mi
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 75
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+pricingService:
+  enabled: true
+  image: rewearit-pricing-service
+  replicaCount: 2
+  port: 8004
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
   hpa:
     enabled: true
     minReplicas: 2

@@ -27,6 +27,13 @@ orderService:
     minReplicas: 3
     maxReplicas: 10
 
+pricingService:
+  replicaCount: 2
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+
 aiWorker:
   replicaCount: 2
   vlmProvider: "gemini"

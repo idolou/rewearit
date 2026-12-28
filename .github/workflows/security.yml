@@ -39,7 +39,7 @@ jobs:
       - name: Run Bandit SAST across all services and scripts
         run: |
           set -e
-          for svc in gateway catalog-service ai-worker order-service data-pipeline; do
+          for svc in gateway catalog-service ai-worker order-service pricing-service data-pipeline; do
             echo "=== Bandit SAST: $svc ==="
             uvx bandit -r "services/$svc/app" -ll -q
           done
@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [gateway, catalog-service, ai-worker, order-service, data-pipeline]
+        service: [gateway, catalog-service, ai-worker, order-service, pricing-service, data-pipeline]
     steps:
       - uses: actions/checkout@v4
 
@@ -150,6 +150,8 @@ jobs:
             context: services/ai-worker
           - service: order-service
             context: services/order-service
+          - service: pricing-service
+            context: services/pricing-service
           - service: data-pipeline
             context: services/data-pipeline
     steps:

@@ -135,9 +135,10 @@ rewearit/
 ├── scripts/                    # Proto codegen, Kafka init, synthetic seeder, E2E verifier
 └── services/                   # Independent microservices & pipelines
     ├── gateway/                # Edge API gateway, JWT auth proxy, Redis rate limits, telemetry
-    ├── catalog-service/        # Listings, pgvector visual search, gRPC servicer
+    ├── catalog-service/        # Listings, pgvector visual search, gRPC servicer, 15m TTL reaper
     ├── ai-worker/              # Multimodal Gemini/heuristic VLM & 512-dim perceptual/CLIP embeddings
     ├── order-service/          # Escrow state machine, Redis idempotency, gRPC client
+    ├── pricing-service/        # Dynamic fair-market valuation curves, Redis cache, price-drop alerts
     └── data-pipeline/          # PySpark Structured Streaming, Brand Depreciation Batch, DuckDB lakehouse
 ```
 
@@ -148,15 +149,17 @@ rewearit/
 | Service | Protocol / Port | Purpose |
 | :--- | :--- | :--- |
 | **`gateway`** | REST `:8000` | Unified edge router, JWT validation, Redis rate limiting, IP blacklist enforcement, `/api/v1/trending`, Kafka telemetry |
-| **`catalog-service`** | REST `:8001`, gRPC `:50051` | Garment catalog, JWT auth (`/api/v1/auth/*`), pgvector search, Marketplace (`/`), Studio (`/upload`), Seller Dashboard (`/seller`) |
+| **`catalog-service`** | REST `:8001`, gRPC `:50051` | Garment catalog, JWT auth, pgvector search, 15m TTL reaper, Marketplace (`/`), My Orders (`/orders`), Studio (`/upload`), Seller Dashboard (`/seller`) |
 | **`ai-worker`** | REST `:8002` | Studio background removal, Gemini/heuristic VLM classification, perceptual/CLIP 512-dim embeddings |
 | **`order-service`** | REST `:8003` | Order transactions, Redis idempotency, escrow state machine |
+| **`pricing-service`** | REST `:8004` | Dynamic market valuation curves (`pricing_db`), Redis cache, price-drop alert events |
 | **`data-pipeline`** | Spark / DuckDB | Real-time trending & fraud streaming, daily Brand Depreciation (RRP) batch, Parquet lakehouse |
 | **`Jaeger UI`** | HTTP `:16686` (OTLP `:4317`) | Distributed tracing across HTTP, gRPC, and Kafka |
 | **`Redpanda Console`** | HTTP `:8080` (Kafka `:9092`) | Kafka cluster management and topic inspection UI |
 | **`MinIO Console`** | HTTP `:9001` (S3 `:9000`) | S3-compatible object storage for garment media |
 | **`PostgreSQL Catalog`** | TCP `:5432` | Database for catalog service with `vector` extension |
 | **`PostgreSQL Orders`** | TCP `:5433` | Database for order and escrow transactions |
+| **`PostgreSQL Pricing`** | TCP `:5434` | Database for dynamic market valuation curves and price history |
 
 ---
 

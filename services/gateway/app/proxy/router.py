@@ -48,6 +48,8 @@ def resolve_upstream_base_url(path: str) -> str:
     normalized = path.rstrip("/") or "/"
     if normalized == "/api/v1/orders" or normalized.startswith("/api/v1/orders/"):
         return settings.ORDER_SERVICE_URL.rstrip("/")
+    if normalized == "/api/v1/pricing" or normalized.startswith("/api/v1/pricing/"):
+        return settings.PRICING_SERVICE_URL.rstrip("/")
     if normalized == "/api/v1/ai" or normalized.startswith("/api/v1/ai/"):
         return settings.AI_WORKER_URL.rstrip("/")
     return settings.CATALOG_SERVICE_URL.rstrip("/")

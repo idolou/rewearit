@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     CATALOG_SERVICE_URL: str = "http://localhost:8001"
     ORDER_SERVICE_URL: str = "http://localhost:8003"
     AI_WORKER_URL: str = "http://localhost:8002"
+    PRICING_SERVICE_URL: str = "http://localhost:8004"
     UPSTREAM_TIMEOUT_SECONDS: float = 30.0
 
     # Auth (shared HS256 JWT secret with catalog-service & order-service)
