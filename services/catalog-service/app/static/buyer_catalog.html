@@ -375,6 +375,95 @@
       font-size: 0.85rem;
       color: #ecfdf5;
     }
+    .trending-section {
+      display: none;
+      margin-bottom: 1.75rem;
+    }
+    .trending-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.85rem;
+      gap: 0.75rem;
+    }
+    .trending-header h2 {
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .badge-trending {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      font-size: 0.72rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .trending-strip {
+      display: flex;
+      gap: 1rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      scroll-snap-type: x mandatory;
+    }
+    .trending-card {
+      min-width: 220px;
+      max-width: 220px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      scroll-snap-align: start;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .trending-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+    .trending-thumb-wrap {
+      position: relative;
+      height: 145px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .trending-thumb-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .trending-rank {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fcd34d;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.18rem 0.5rem;
+      border-radius: 6px;
+    }
+    .trending-body {
+      padding: 0.75rem;
+    }
+    .trending-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .trending-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.35rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
   </style>
 </head>
 <body>
@@ -426,6 +515,18 @@
       </div>
       <button class="btn-clear-visual" id="btn-clear-visual">Clear Photo Filter</button>
     </div>
+
+    <!-- Trending Now Carousel -->
+    <section class="trending-section" id="trending-section">
+      <div class="trending-header">
+        <h2>
+          <span>Trending Now</span>
+          <span class="badge-trending" id="trending-source-badge">Live Clickstream</span>
+        </h2>
+        <span style="font-size: 0.82rem; color: var(--text-muted);">Top viewed 1-of-1 garments</span>
+      </div>
+      <div class="trending-strip" id="trending-strip"></div>
+    </section>
 
     <!-- Category Filter Pills -->
     <div class="category-pills" id="category-pills">
@@ -726,9 +827,70 @@
       }
     });
 
+    async function loadTrendingItems() {
+      const section = document.getElementById("trending-section");
+      const strip = document.getElementById("trending-strip");
+      const badge = document.getElementById("trending-source-badge");
+      try {
+        let ranked = [];
+        let isLive = false;
+        const res = await fetch("/api/v1/trending?limit=8");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.items && data.items.length > 0) {
+            isLive = true;
+            const resolved = await Promise.all(
+              data.items.map(async (entry) => {
+                const cached = allItems.find(i => i.id === entry.item_id);
+                if (cached) return { item: cached, score: entry.score };
+                try {
+                  const r = await fetch(`/api/v1/items/${encodeURIComponent(entry.item_id)}`);
+                  if (r.ok) return { item: await r.json(), score: entry.score };
+                } catch (_) {}
+                return null;
+              })
+            );
+            ranked = resolved.filter(x => x && x.item && x.item.status === "ACTIVE");
+          }
+        }
+        if (ranked.length === 0) {
+          ranked = allItems.filter(i => i.status === "ACTIVE").slice(0, 6).map(item => ({ item, score: null }));
+        }
+        if (ranked.length === 0) {
+          section.style.display = "none";
+          return;
+        }
+        badge.textContent = isLive ? "Live Redis Stream" : "Featured 1-of-1";
+        strip.innerHTML = ranked.map((entry, idx) => {
+          const item = entry.item;
+          renderedItemsById.set(item.id, item);
+          const imgSrc = encodeHTML(safeImageUrl((item.image_urls && item.image_urls[0]) || ""));
+          const metric = entry.score !== null ? `${Math.round(entry.score)} views` : encodeHTML(item.brand || "1-of-1");
+          return `
+            <div class="trending-card" onclick="openBuyModal('${encodeHTML(item.id)}')">
+              <div class="trending-thumb-wrap">
+                <span class="trending-rank">#${idx + 1}</span>
+                <img src="${imgSrc}" alt="${encodeHTML(item.title)}" loading="lazy">
+              </div>
+              <div class="trending-body">
+                <div class="trending-title">${encodeHTML(item.title)}</div>
+                <div class="trending-sub">
+                  <strong style="color: #38bdf8;">$${Number(item.price_units) || 0}</strong>
+                  <span>${metric}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+        section.style.display = "block";
+      } catch (_) {
+        section.style.display = "none";
+      }
+    }
+
     // Initial load
     ReWearAuth.init();
-    loadItems();
+    loadItems().then(() => loadTrendingItems());
   </script>
 </body>
 </html>

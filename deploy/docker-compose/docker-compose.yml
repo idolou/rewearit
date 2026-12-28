@@ -232,6 +232,7 @@ services:
       GRPC_PORT: 50051
       AI_WORKER_URL: http://ai-worker:8002
       ORDER_SERVICE_URL: http://order-service:8003
+      PRICING_SERVICE_URL: http://pricing-service:8004
       JWT_SECRET: ${JWT_SECRET:-dev-insecure-change-in-prod-rewearit-secret}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       OTEL_EXPORTER_OTLP_INSECURE: "true"

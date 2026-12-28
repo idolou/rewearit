@@ -129,6 +129,25 @@ async def proxy_order_action(order_id: str, action: str, request: Request) -> Re
     return await _proxy_orders(request, subpath=f"/{order_id}/{action}")
 
 
+@app.post("/api/v1/pricing/valuate", include_in_schema=False)
+async def proxy_pricing_valuate(request: Request) -> Response:
+    """Forward valuation requests to pricing-service when UI is accessed directly on :8001."""
+    body = await request.body()
+    target_url = f"{settings.PRICING_SERVICE_URL.rstrip('/')}/api/v1/pricing/valuate"
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        try:
+            resp = await client.post(target_url, content=body, headers={"Content-Type": "application/json"})
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"Could not reach pricing service: {e}") from e
+    return Response(content=resp.content, status_code=resp.status_code, media_type="application/json")
+
+
+@app.get("/api/v1/trending", include_in_schema=False)
+async def fallback_trending_items() -> dict[str, object]:
+    """Graceful fallback when marketplace UI is accessed directly on :8001 instead of gateway :8000."""
+    return {"items": [], "count": 0}
+
+
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 

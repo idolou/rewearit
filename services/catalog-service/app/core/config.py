@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     # Downstream Microservices
     AI_WORKER_URL: str = "http://localhost:8002"
     ORDER_SERVICE_URL: str = "http://localhost:8003"
+    PRICING_SERVICE_URL: str = "http://localhost:8004"
 
     # Reservation TTL Reaper
     RESERVATION_REAPER_INTERVAL_SECONDS: int = 30

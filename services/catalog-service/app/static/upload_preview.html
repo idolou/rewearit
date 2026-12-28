@@ -401,12 +401,22 @@
 
           <!-- Pricing Selection -->
           <div class="pricing-card">
-            <label style="font-size: 0.95rem; font-weight: 700; color: var(--primary);">
-              3. Set Your Listing Price
-            </label>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+              <label style="font-size: 0.95rem; font-weight: 700; color: var(--primary);">
+                3. Set Your Listing Price
+              </label>
+              <span id="pricing-source-badge" style="font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(56, 189, 248, 0.16); color: #7dd3fc;">
+                AI Studio Estimate
+              </span>
+            </div>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">
-              Fair market valuation estimate based on visual condition, category, and brand. Click a range chip or type your custom price:
+              Fair market valuation updated live from ReWearIt Pricing Service curves as you refine brand, category, or condition:
             </p>
+            <div id="pricing-curve-meta" style="display: none; margin-top: 0.6rem; padding: 0.55rem 0.75rem; border-radius: 8px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); font-size: 0.8rem; color: var(--text-muted); gap: 1rem; flex-wrap: wrap;">
+              <span>Resale Retention: <strong id="meta-rrp" style="color: #f8fafc;">--</strong></span>
+              <span>Sales Velocity: <strong id="meta-velocity" style="color: #f8fafc;">--</strong></span>
+              <span>Confidence: <strong id="meta-confidence" style="color: #6ee7b7;">--</strong></span>
+            </div>
 
             <div class="price-range-chips" id="price-chips">
               <div class="price-chip" id="chip-min" onclick="selectPrice('min')">
@@ -545,7 +555,65 @@
       selectPrice("target");
       reviewSection.style.display = "block";
       dropzone.style.display = "block";
+      refreshLiveValuation(true);
     }
+
+    let valuationTimer = null;
+    async function refreshLiveValuation(autoApplyTarget = false) {
+      const brand = document.getElementById("item-brand").value.trim();
+      const category = document.getElementById("item-category").value;
+      const condition = document.getElementById("item-condition").value;
+      if (!brand || !category) return;
+
+      const badge = document.getElementById("pricing-source-badge");
+      badge.textContent = "Fetching live market curve...";
+      try {
+        const res = await fetch("/api/v1/pricing/valuate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            brand,
+            category,
+            condition_grade: condition,
+            currency: "USD",
+          }),
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const val = await res.json();
+        priceGuidance = {
+          min_price: val.valuation_low,
+          target_price: val.valuation_target,
+          max_price: val.valuation_high,
+        };
+        document.getElementById("val-min").innerText = "$" + priceGuidance.min_price;
+        document.getElementById("val-target").innerText = "$" + priceGuidance.target_price;
+        document.getElementById("val-max").innerText = "$" + priceGuidance.max_price;
+
+        const isAnalytics = val.source === "analytics_curve";
+        badge.textContent = isAnalytics ? "Live Market Curve (Analytics)" : "Pricing Service Baseline";
+        badge.style.background = isAnalytics ? "rgba(16, 185, 129, 0.2)" : "rgba(56, 189, 248, 0.16)";
+        badge.style.color = isAnalytics ? "#6ee7b7" : "#7dd3fc";
+
+        document.getElementById("meta-rrp").textContent = `${val.resale_retention_percentage}%`;
+        document.getElementById("meta-velocity").textContent = `${val.sales_velocity_score}/100`;
+        document.getElementById("meta-confidence").textContent = `${Math.round((val.confidence_score || 0) * 100)}%`;
+        document.getElementById("pricing-curve-meta").style.display = "flex";
+
+        if (autoApplyTarget) selectPrice("target");
+      } catch (_) {
+        badge.textContent = "AI Studio Estimate";
+      }
+    }
+
+    function scheduleLiveValuation() {
+      if (reviewSection.style.display === "none") return;
+      clearTimeout(valuationTimer);
+      valuationTimer = setTimeout(() => refreshLiveValuation(false), 350);
+    }
+
+    document.getElementById("item-brand").addEventListener("input", scheduleLiveValuation);
+    document.getElementById("item-category").addEventListener("change", scheduleLiveValuation);
+    document.getElementById("item-condition").addEventListener("change", scheduleLiveValuation);
 
     function loadSampleGarment() {
       // Generate a mock denim jacket on a canvas and submit as blob
