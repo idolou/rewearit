@@ -34,13 +34,14 @@ def upgrade() -> None:
         sa.Column("escrow_locked_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("cancelled_at", sa.DateTime(timezone=True), nullable=True),
+        if_not_exists=True,
     )
-    op.create_index("ix_orders_id", "orders", ["id"])
-    op.create_index("ix_orders_buyer_id", "orders", ["buyer_id"])
-    op.create_index("ix_orders_seller_id", "orders", ["seller_id"])
-    op.create_index("ix_orders_item_id", "orders", ["item_id"])
-    op.create_index("ix_orders_status", "orders", ["status"])
-    op.create_index("ix_orders_idempotency_key", "orders", ["idempotency_key"], unique=True)
+    op.create_index("ix_orders_id", "orders", ["id"], if_not_exists=True)
+    op.create_index("ix_orders_buyer_id", "orders", ["buyer_id"], if_not_exists=True)
+    op.create_index("ix_orders_seller_id", "orders", ["seller_id"], if_not_exists=True)
+    op.create_index("ix_orders_item_id", "orders", ["item_id"], if_not_exists=True)
+    op.create_index("ix_orders_status", "orders", ["status"], if_not_exists=True)
+    op.create_index("ix_orders_idempotency_key", "orders", ["idempotency_key"], unique=True, if_not_exists=True)
 
 
 def downgrade() -> None:

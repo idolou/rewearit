@@ -30,9 +30,10 @@ def upgrade() -> None:
         sa.Column("display_name", sa.String(length=100), nullable=False),
         sa.Column("password_hash", sa.String(length=255), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        if_not_exists=True,
     )
-    op.create_index("ix_users_id", "users", ["id"])
-    op.create_index("ix_users_email", "users", ["email"], unique=True)
+    op.create_index("ix_users_id", "users", ["id"], if_not_exists=True)
+    op.create_index("ix_users_email", "users", ["email"], unique=True, if_not_exists=True)
 
     embedding_col = sa.Column("embedding", Vector(512), nullable=True) if is_pg else sa.Column("embedding", sa.JSON(), nullable=True)
 
@@ -58,21 +59,23 @@ def upgrade() -> None:
         sa.Column("reserved_until_timestamp", sa.Integer(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        if_not_exists=True,
     )
-    op.create_index("ix_items_id", "items", ["id"])
-    op.create_index("ix_items_seller_id", "items", ["seller_id"])
-    op.create_index("ix_items_category", "items", ["category"])
-    op.create_index("ix_items_brand", "items", ["brand"])
-    op.create_index("ix_items_condition_grade", "items", ["condition_grade"])
-    op.create_index("ix_items_status", "items", ["status"])
-    op.create_index("ix_items_reserved_by_order_id", "items", ["reserved_by_order_id"])
-    op.create_index("ix_items_created_at", "items", ["created_at"])
+    op.create_index("ix_items_id", "items", ["id"], if_not_exists=True)
+    op.create_index("ix_items_seller_id", "items", ["seller_id"], if_not_exists=True)
+    op.create_index("ix_items_category", "items", ["category"], if_not_exists=True)
+    op.create_index("ix_items_brand", "items", ["brand"], if_not_exists=True)
+    op.create_index("ix_items_condition_grade", "items", ["condition_grade"], if_not_exists=True)
+    op.create_index("ix_items_status", "items", ["status"], if_not_exists=True)
+    op.create_index("ix_items_reserved_by_order_id", "items", ["reserved_by_order_id"], if_not_exists=True)
+    op.create_index("ix_items_created_at", "items", ["created_at"], if_not_exists=True)
 
     if is_pg:
         op.create_index(
             "ix_items_embedding_hnsw",
             "items",
             ["embedding"],
+            if_not_exists=True,
             postgresql_using="hnsw",
             postgresql_with={"m": 16, "ef_construction": 64},
             postgresql_ops={"embedding": "vector_cosine_ops"},

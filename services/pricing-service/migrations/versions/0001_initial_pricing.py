@@ -27,10 +27,11 @@ def upgrade() -> None:
         sa.Column("sample_size", sa.Integer(), nullable=False, server_default="1"),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.UniqueConstraint("brand", "category", "condition_grade", name="uq_market_curve_key"),
+        if_not_exists=True,
     )
-    op.create_index("ix_market_curves_brand", "market_curves", ["brand"])
-    op.create_index("ix_market_curves_category", "market_curves", ["category"])
-    op.create_index("ix_market_curves_condition_grade", "market_curves", ["condition_grade"])
+    op.create_index("ix_market_curves_brand", "market_curves", ["brand"], if_not_exists=True)
+    op.create_index("ix_market_curves_category", "market_curves", ["category"], if_not_exists=True)
+    op.create_index("ix_market_curves_condition_grade", "market_curves", ["condition_grade"], if_not_exists=True)
 
     op.create_table(
         "price_observations",
@@ -39,9 +40,10 @@ def upgrade() -> None:
         sa.Column("price_units", sa.Integer(), nullable=False),
         sa.Column("currency", sa.String(length=3), nullable=False, server_default="USD"),
         sa.Column("observed_at", sa.DateTime(timezone=True), nullable=False),
+        if_not_exists=True,
     )
-    op.create_index("ix_price_observations_item_id", "price_observations", ["item_id"])
-    op.create_index("ix_price_observations_observed_at", "price_observations", ["observed_at"])
+    op.create_index("ix_price_observations_item_id", "price_observations", ["item_id"], if_not_exists=True)
+    op.create_index("ix_price_observations_observed_at", "price_observations", ["observed_at"], if_not_exists=True)
 
 
 def downgrade() -> None:

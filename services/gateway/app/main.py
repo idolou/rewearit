@@ -222,4 +222,4 @@ async def gateway_proxy(full_path: str, request: Request, background_tasks: Back
 
 
 if __name__ == "__main__":
-    uvicorn.run("app.main:app", host="0.0.0.0", port=settings.PORT, reload=False)  # nosec B104
+    uvicorn.run(app, host="0.0.0.0", port=settings.PORT, reload=False)  # nosec B104

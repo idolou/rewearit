@@ -109,7 +109,7 @@ async def readiness() -> dict[str, str] | JSONResponse:
 
 if __name__ == "__main__":
     uvicorn.run(
-        "app.main:app",
+        app,
         host=settings.REST_HOST,
         port=settings.REST_PORT,
         log_level=settings.LOG_LEVEL.lower(),
