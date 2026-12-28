@@ -98,7 +98,7 @@ jobs:
             --set "global.imageTag=${TAG}" > "dist/rewearit-${ENV}-rendered.yaml"
 
       - name: Upload Helm package & rendered manifests
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rewearit-helm-release
           path: dist/
