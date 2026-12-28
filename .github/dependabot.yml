@@ -19,6 +19,10 @@ updates:
       - "/deploy/docker-compose"
     schedule:
       interval: "weekly"
+    ignore:
+      # Keep container runtime aligned with CI/pyproject Python 3.12 baseline
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     labels:
       - "dependencies"
       - "docker"
@@ -34,6 +38,10 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    ignore:
+      # Stay on PySpark 3.5 LTS line matching Spark SQL Kafka connector 3.5.x
+      - dependency-name: "pyspark"
+        update-types: ["version-update:semver-major"]
     labels:
       - "dependencies"
       - "python"
