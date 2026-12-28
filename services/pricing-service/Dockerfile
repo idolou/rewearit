@@ -1,6 +1,6 @@
 # Multi-stage Docker build using uv for deterministic production images
 FROM ghcr.io/astral-sh/uv:latest AS uv_bin
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /build
 
@@ -12,7 +12,7 @@ ENV UV_LINK_MODE=copy
 ENV UV_PROJECT_ENVIRONMENT="/opt/venv"
 RUN uv sync --frozen --no-dev || uv sync --no-dev
 
-FROM python:3.12-slim AS runner
+FROM python:3.15-slim AS runner
 
 WORKDIR /app
 
