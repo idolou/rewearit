@@ -372,8 +372,9 @@
 
         const canConfirm = order.status === "ESCROW_HELD" || order.status === "SHIPPED";
         const canCancel = order.status === "ESCROW_HELD";
-        const trackingHtml = order.shipping_tracking_number
-          ? `<span class="tracking-chip">Tracking: ${escapeHtml(order.shipping_tracking_number)}</span>`
+        const trackingNum = order.tracking_number || order.shipping_tracking_number;
+        const trackingHtml = trackingNum
+          ? `<span class="tracking-chip">Tracking: ${escapeHtml(trackingNum)}</span>`
           : `<span style="color:var(--muted);font-size:0.85rem;">Awaiting seller shipment</span>`;
 
         return `

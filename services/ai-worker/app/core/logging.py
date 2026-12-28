@@ -1,25 +1,58 @@
-"""Structured logging configuration for rewearit-ai-worker."""
+"""Structured JSON logging with OpenTelemetry trace_id/span_id correlation for ai-worker."""
+import json
 import logging
+import os
 import sys
+from datetime import UTC, datetime
+
+from opentelemetry import trace
 
 from app.core.config import settings
 
 
-def setup_logger() -> logging.Logger:
-    logger = logging.getLogger(settings.SERVICE_NAME)
-    level = getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO)
-    logger.setLevel(level)
+class JsonTraceFormatter(logging.Formatter):
+    """Formats log records as single-line JSON enriched with active OTel trace/span IDs."""
 
-    if not logger.handlers:
+    def format(self, record: logging.LogRecord) -> str:
+        span = trace.get_current_span()
+        ctx = span.get_span_context() if span is not None else None
+        trace_id = f"{ctx.trace_id:032x}" if ctx and ctx.is_valid else ""
+        span_id = f"{ctx.span_id:016x}" if ctx and ctx.is_valid else ""
+
+        payload: dict[str, object] = {
+            "timestamp": datetime.now(UTC).isoformat(),
+            "level": record.levelname,
+            "service": settings.SERVICE_NAME,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "trace_id": trace_id,
+            "span_id": span_id,
+            "file": record.filename,
+            "line": record.lineno,
+        }
+        if record.exc_info:
+            payload["exception"] = self.formatException(record.exc_info)
+        return json.dumps(payload, default=str)
+
+
+def setup_logger() -> logging.Logger:
+    log = logging.getLogger(settings.SERVICE_NAME)
+    level = getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO)
+    log.setLevel(level)
+
+    if not log.handlers:
+        log_format = os.getenv("LOG_FORMAT", "json" if settings.ENVIRONMENT == "production" else "text").lower()
         handler = logging.StreamHandler(sys.stdout)
         handler.setLevel(level)
-        formatter = logging.Formatter(
-            fmt="%(asctime)s [%(levelname)s] %(name)s (%(filename)s:%(lineno)d): %(message)s"
-        )
-        handler.setFormatter(formatter)
-        logger.addHandler(handler)
+        if log_format == "json":
+            handler.setFormatter(JsonTraceFormatter())
+        else:
+            handler.setFormatter(
+                logging.Formatter(fmt="%(asctime)s [%(levelname)s] %(name)s (%(filename)s:%(lineno)d): %(message)s")
+            )
+        log.addHandler(handler)
 
-    return logger
+    return log
 
 
 logger = setup_logger()

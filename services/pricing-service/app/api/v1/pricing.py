@@ -1,5 +1,6 @@
 """REST endpoints for dynamic garment valuation, market curves, and price-drop alerts."""
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
+from prometheus_client import Counter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
@@ -15,6 +16,15 @@ from app.models.pricing import (
 from app.services.valuation_engine import pricing_engine
 
 router = APIRouter(prefix="/pricing", tags=["Pricing"])
+VALUATIONS_COUNTER = Counter(
+    "rewearit_pricing_valuations_total",
+    "Total garment fair-market valuations served",
+    ["source"],
+)
+PRICE_DROP_ALERTS_COUNTER = Counter(
+    "rewearit_price_drop_alerts_total",
+    "Total garment price-drop alerts triggered",
+)
 
 
 @router.post("/valuate", response_model=ValuationResponse, status_code=status.HTTP_200_OK)
@@ -25,6 +35,7 @@ async def valuate_garment(
 ) -> ValuationResponse:
     """Compute fair-market secondhand valuation using live analytics curves or baseline heuristics."""
     valuation = await pricing_engine.valuate(session, req)
+    VALUATIONS_COUNTER.labels(source=valuation.source).inc()
     background_tasks.add_task(pricing_producer.emit_valuation_computed, valuation)
     return valuation
 
@@ -58,5 +69,6 @@ async def check_price_drop(
     """Record a garment price update and emit a price_drop_alert event when drop exceeds threshold."""
     alert = await pricing_engine.record_price_and_check_drop(session, req)
     if alert.alert_triggered:
+        PRICE_DROP_ALERTS_COUNTER.inc()
         background_tasks.add_task(pricing_producer.emit_price_drop_alert, alert)
     return alert

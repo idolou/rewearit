@@ -165,3 +165,23 @@ async def test_pricing_route_forwards_to_pricing_service() -> None:
     await app.state.http_client.aclose()
     assert len(captured_urls) == 1
     assert captured_urls[0].startswith(settings.PRICING_SERVICE_URL)
+
+
+@pytest.mark.asyncio
+async def test_metrics_endpoint_and_json_trace_logging() -> None:
+    import logging
+
+    from app.core.logging import JsonTraceFormatter
+
+    transport = ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.get("/metrics")
+        assert resp.status_code == 200
+        assert "rewearit_gateway_rate_limited_total" in resp.text
+
+    formatter = JsonTraceFormatter()
+    record = logging.LogRecord("rewearit-gateway", logging.INFO, __file__, 10, "edge request ok", (), None)
+    parsed = json.loads(formatter.format(record))
+    assert parsed["service"] == "rewearit-gateway"
+    assert parsed["message"] == "edge request ok"
+    assert "trace_id" in parsed

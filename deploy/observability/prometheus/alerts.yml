@@ -1,0 +1,56 @@
+groups:
+  - name: rewearit-slo-alerts
+    rules:
+      - alert: ReWearItServiceDown
+        expr: up{job=~"rewearit-.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ReWearIt service {{ $labels.service }} is down"
+          description: "Prometheus target {{ $labels.instance }} has been unreachable for more than 1 minute."
+
+      - alert: ReWearItHighHttp5xxRate
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum by (service) (rate(http_requests_total[5m])), 1)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High 5xx error rate on {{ $labels.service }}"
+          description: "More than 5% of HTTP requests to {{ $labels.service }} returned 5xx over the last 5 minutes."
+
+      - alert: ReWearItHighP95Latency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le, service) (rate(http_request_duration_seconds_bucket[5m]))
+          ) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated p95 latency on {{ $labels.service }}"
+          description: "p95 HTTP latency on {{ $labels.service }} exceeded 1.0s over the last 5 minutes."
+
+      - alert: ReWearItGatewayRateLimitSpike
+        expr: rate(rewearit_gateway_rate_limited_total[5m]) > 2
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated 429 rate-limit rejections at API Gateway"
+          description: "API Gateway is rejecting more than 2 requests/sec via sliding-window rate limiting."
+
+      - alert: ReWearItFraudBlacklistSpike
+        expr: increase(rewearit_gateway_blacklisted_total[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Automated fraud blacklist blocking traffic at edge"
+          description: "More than 10 requests were rejected from fraud-blacklisted IPs in the last 5 minutes."

@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI, status
 from fastapi.responses import JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy import text
 
 from app.api.v1 import api_v1_router
@@ -47,6 +48,10 @@ app = FastAPI(
 )
 
 instrument_app(app)
+Instrumentator(
+    should_group_status_codes=False,
+    excluded_handlers=["/metrics", "/healthz", "/ready"],
+).instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 app.include_router(api_v1_router)
 
 

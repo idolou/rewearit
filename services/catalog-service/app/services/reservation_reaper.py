@@ -4,6 +4,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 
+from prometheus_client import Counter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col
@@ -12,6 +13,11 @@ from app.core.config import settings
 from app.core.database import async_session_maker
 from app.core.logging import logger
 from app.models.item import Item, ItemStatus
+
+RESERVATIONS_EXPIRED_COUNTER = Counter(
+    "rewearit_reservations_expired_total",
+    "Total expired 1-of-1 garment reservations reclaimed back to ACTIVE",
+)
 
 
 async def reap_expired_reservations(
@@ -57,6 +63,7 @@ async def reap_expired_reservations(
         )
 
     await session.commit()
+    RESERVATIONS_EXPIRED_COUNTER.inc(len(released_ids))
     return released_ids
 
 

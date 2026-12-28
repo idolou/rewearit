@@ -6,6 +6,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy import text
 
 from app.api.v1.orders import router as orders_router
@@ -79,6 +80,10 @@ app.add_middleware(
 )
 
 instrument_app(app)
+Instrumentator(
+    should_group_status_codes=False,
+    excluded_handlers=["/metrics", "/healthz", "/ready", "/health/live", "/health/ready"],
+).instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 app.include_router(orders_router, prefix="/api/v1")
 

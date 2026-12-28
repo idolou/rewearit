@@ -278,10 +278,21 @@ curl -X POST http://localhost:8003/api/v1/orders/<ORDER_ID_FROM_STEP_2>/complete
 
 ---
 
-## Observability
+## Observability, Migrations & Load Testing
 
-- **Distributed Traces (Jaeger):** Open [`http://localhost:16686`](http://localhost:16686) in your browser. Inspect end-to-end spans connecting HTTP requests, gRPC reservations, Kafka events, and database transactions.
-- **Kafka Topics & Messages:** Open [`http://localhost:8080`](http://localhost:8080) for the Redpanda UI.
+- **Prometheus Metrics & Alerts:** [`http://localhost:9090`](http://localhost:9090) scrapes `/metrics` from all 5 HTTP services (`gateway`, `catalog-service`, `ai-worker`, `order-service`, `pricing-service`) using `deploy/observability/prometheus/alerts.yml`.
+- **Grafana SRE Dashboard:** [`http://localhost:3000`](http://localhost:3000) comes pre-provisioned with Prometheus + Jaeger datasources and the **ReWearIt Platform Overview** dashboard (`deploy/observability/grafana/dashboards/rewearit-overview.json`).
+- **Distributed Traces (Jaeger):** [`http://localhost:16686`](http://localhost:16686) shows end-to-end OpenTelemetry spans correlated with `trace_id`/`span_id` in structured JSON logs (`LOG_FORMAT=json`).
+- **Kafka Topics & Messages:** [`http://localhost:8080`](http://localhost:8080) for the Redpanda Console UI.
+- **Database Migrations (Alembic):** Run `bash scripts/run-migrations.sh` (or `uv run alembic upgrade head` inside `catalog-service`, `order-service`, or `pricing-service`).
+- **1-of-1 Concurrency Load Tests:**
+  ```bash
+  # k6 N-way simultaneous checkout test (asserts strictly 1 winner & N-1 409 Conflicts)
+  k6 run -e BASE_URL=http://localhost:8000 -e BUYERS=20 tests/load/checkout_concurrency.js
+
+  # Zero-dependency Python equivalent
+  python3 scripts/load_test_1of1.py --base-url http://localhost:8000 --buyers 20
+  ```
 
 ---
 

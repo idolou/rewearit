@@ -6,6 +6,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
@@ -26,6 +27,10 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url=None,
 )
+Instrumentator(
+    should_group_status_codes=False,
+    excluded_handlers=["/metrics", "/healthz", "/ready"],
+).instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 # Global status flags tracked by the worker runtime
 _is_ready = False

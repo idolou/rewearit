@@ -8,6 +8,8 @@ import uvicorn
 from fastapi import BackgroundTasks, FastAPI, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from prometheus_client import Counter
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.core.auth import (
     AuthenticatedUser,
@@ -28,6 +30,14 @@ from app.proxy.router import (
 )
 
 tracer = init_tracer(settings.SERVICE_NAME)
+RATE_LIMITED_COUNTER = Counter(
+    "rewearit_gateway_rate_limited_total",
+    "Total requests rejected by edge rate limiting",
+)
+BLACKLISTED_COUNTER = Counter(
+    "rewearit_gateway_blacklisted_total",
+    "Total requests blocked by automated fraud IP blacklist",
+)
 
 
 def _get_client_ip(request: Request) -> str:
@@ -65,6 +75,10 @@ app = FastAPI(
 )
 
 instrument_app(app)
+Instrumentator(
+    should_group_status_codes=False,
+    excluded_handlers=["/metrics", "/healthz", "/ready"],
+).instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 app.add_middleware(
     CORSMiddleware,
@@ -117,6 +131,7 @@ async def gateway_proxy(full_path: str, request: Request, background_tasks: Back
 
     # 1. Automated fraud/bot IP blacklist check
     if await security_store.is_ip_blacklisted(client_ip):
+        BLACKLISTED_COUNTER.inc()
         return JSONResponse(
             status_code=status.HTTP_403_FORBIDDEN,
             content={"detail": "Access temporarily restricted due to suspicious activity"},
@@ -160,6 +175,7 @@ async def gateway_proxy(full_path: str, request: Request, background_tasks: Back
             "X-RateLimit-Reset": str(rl.reset_after_seconds),
         }
         if not rl.allowed:
+            RATE_LIMITED_COUNTER.inc()
             return JSONResponse(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 content={"detail": "Rate limit exceeded. Please try again shortly."},
